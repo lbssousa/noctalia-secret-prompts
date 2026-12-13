@@ -22,9 +22,12 @@ no guaranteed response time.
 ## What is in scope
 
 - A secret reaching the shell's IPC, its logs, the plugin's shared state, a command line or the
-  environment. The only path a secret may take is the reply file: a new `0600` file in the
-  client's private `0700` directory,
-  `$XDG_RUNTIME_DIR/noctalia-secret-prompts/<id>/`.
+  environment. The only path a secret may take from the panel is the reply file: a new `0600`
+  file in the client's private `0700` directory,
+  `$XDG_RUNTIME_DIR/noctalia-secret-prompts/<id>/`. From the client it may also go, over pipes,
+  to `secret-tool` (to save it) and `ssh-keygen` (to try it on its key).
+- A passphrase saved in the keyring without the user asking, or a PIN or password saved at all.
+- A saved passphrase handed to a prompt that isn't about its key.
 - Request ids or reply paths that the plugin accepts from outside. The service accepts only
   alphanumeric ids and builds the reply path itself.
 - A GnuPG prompt shown unmasked.
@@ -33,7 +36,8 @@ no guaranteed response time.
 - A prompt left open, or a secret written, after `gpg-agent` or `ssh` gave up.
 
 The model this relies on: the clients, the shell and the plugin run as you, with no privileges.
-Anyone who can already run code as you can read your session.
+Anyone who can already run code as you can read your session, and the passphrases you saved
+while the keyring is unlocked.
 
 ## Automated checks
 

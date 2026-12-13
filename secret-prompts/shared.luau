@@ -19,15 +19,16 @@ function M.promptDir(id)
   return runtime .. "/noctalia-secret-prompts/" .. id
 end
 
--- "ok\n<value>", "notok" or "cancel"; read and removed by the client.
-function M.reply(id, result, value)
+-- "ok\n<value>", "ok save\n<value>", "notok" or "cancel"; read and removed by the client. With
+-- `save` the client also saves the value in the keyring; only for requests that offer it.
+function M.reply(id, result, value, save)
   local dir = M.promptDir(id)
   if dir == nil then
     return false
   end
   local content = result
   if result == "ok" then
-    content = "ok\n" .. (value or "")
+    content = (if save then "ok save\n" else "ok\n") .. (value or "")
   end
   local ok = noctalia.writeFile(dir .. "/reply", content)
   return ok == true

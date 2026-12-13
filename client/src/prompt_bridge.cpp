@@ -2,13 +2,13 @@
 
 #include <cerrno>
 #include <chrono>
+#include <climits>
 #include <csignal>
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
 #include <filesystem>
 #include <format>
-#include <climits>
 #include <glob.h>
 #include <poll.h>
 #include <sys/inotify.h>
@@ -292,9 +292,28 @@ namespace secret_prompt {
     out += str("repeat_error", r.repeatError) + ",";
     out += boolean("one_button", r.oneButton) + ",";
     out += boolean("visible", r.visibleInput) + ",";
-    out += boolean("no_buttons", r.noButtons);
+    out += boolean("no_buttons", r.noButtons) + ",";
+    out += boolean("save", r.offerSave) + ",";
+    out += str("save_label", r.saveLabel);
     out += "}";
     return out;
+  }
+
+  void parseReply(const PromptRequest& request, std::string_view reply, BridgeAnswer& answer) {
+    constexpr std::string_view kOk = "ok\n";
+    constexpr std::string_view kOkSave = "ok save\n";
+    if (reply.starts_with(kOk) || reply == "ok") {
+      answer.status = BridgeStatus::Ok;
+      answer.value = reply.substr(std::min(kOk.size(), reply.size()));
+    } else if (reply.starts_with(kOkSave) && request.offerSave) {
+      answer.status = BridgeStatus::Ok;
+      answer.value = reply.substr(kOkSave.size());
+      answer.save = true;
+    } else if (reply.starts_with("notok")) {
+      answer.status = BridgeStatus::NotOk;
+    } else {
+      answer.status = BridgeStatus::Cancelled;
+    }
   }
 
   bool pluginReachable() { return sendIpc(std::format("plugin {} all ping", kPluginService)); }
@@ -326,8 +345,8 @@ namespace secret_prompt {
 
     using Clock = std::chrono::steady_clock;
     const auto start = Clock::now();
-    const auto deadline = request.timeoutSeconds > 0 ? start + std::chrono::seconds(request.timeoutSeconds)
-                                                     : Clock::time_point::max();
+    const auto deadline =
+        request.timeoutSeconds > 0 ? start + std::chrono::seconds(request.timeoutSeconds) : Clock::time_point::max();
     auto nextAlive = start + kAlivePeriod;
     bool acked = false;
     const std::string ackPath = dir.path() + "/ack";
@@ -339,16 +358,7 @@ namespace secret_prompt {
         acked = true;
       }
       if (takeFile(replyPath, contents)) {
-        if (contents.starts_with("ok\n") || contents == "ok") {
-          answer.status = BridgeStatus::Ok;
-          if (contents.size() > 3) {
-            answer.value.assign(contents, 3);
-          }
-        } else if (contents.starts_with("notok")) {
-          answer.status = BridgeStatus::NotOk;
-        } else {
-          answer.status = BridgeStatus::Cancelled;
-        }
+        parseReply(request, contents, answer);
         wipe(contents);
         break;
       }

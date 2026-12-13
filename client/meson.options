@@ -1,0 +1,4 @@
+option('secret_tool', type: 'string', value: '/usr/bin/secret-tool',
+  description: 'libsecret\'s secret-tool, which reads and writes the keyring')
+option('ssh_keygen', type: 'string', value: '/usr/bin/ssh-keygen',
+  description: 'OpenSSH\'s ssh-keygen, which tries a passphrase on its key')

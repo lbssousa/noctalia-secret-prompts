@@ -157,6 +157,34 @@ namespace {
     TEST_CHECK(text.empty());
   }
 
+  void testKeyInfo() {
+    using secret_prompt::parseKeyInfo;
+    TEST_CHECK(parseKeyInfo("n/ABCDEF") == "n/ABCDEF");
+    TEST_CHECK(parseKeyInfo("u/x ") == "u/x");
+    for (const char* bad : {"", "n/", "--clear", "x/ABC", "n/A B", "n/A\tB", "n/\xC3\xA9"}) {
+      TEST_CHECK(parseKeyInfo(bad).empty());
+    }
+    TEST_CHECK(parseKeyInfo("n/" + std::string(300, 'A')).empty());
+  }
+
+  void testSaveIsAllowedByTheAgent() {
+    std::string out;
+    AssuanSession session(PromptOrigin::Gpg);
+    feed(session, "SETKEYINFO n/AB", out);
+    TEST_CHECK(session.keyringKey().empty());
+    feed(session, "OPTION allow-external-password-cache", out);
+    TEST_CHECK(session.keyringKey() == "n/AB");
+    feed(session, "OPTION default-pwmngr=_Salvar no chaveiro", out);
+    feed(session, "RESET", out);
+    // RESET forgets the key, but not the options.
+    TEST_CHECK(session.keyringKey().empty());
+    TEST_CHECK(session.request().saveLabel == "Salvar no chaveiro");
+    feed(session, "SETKEYINFO n/CD", out);
+    TEST_CHECK(session.keyringKey() == "n/CD");
+    feed(session, "SETKEYINFO --clear", out);
+    TEST_CHECK(session.keyringKey().empty());
+  }
+
 } // namespace
 
 int main() {
@@ -166,5 +194,7 @@ int main() {
   testTimeoutAndErrors();
   testExtensionsOnlyForAskpass();
   testHelpers();
+  testKeyInfo();
+  testSaveIsAllowedByTheAgent();
   return 0;
 }

@@ -9,6 +9,7 @@ local current = nil -- the request on screen
 local secret = ""
 local repeated = ""
 local mismatch = false
+local saveChecked = false -- off for every prompt until the user turns it on
 local isOpen = false
 -- The queue emptied and panel.close() was called. onClose only runs later (the shell queues
 -- it), and a request arriving in between must not become `current`: onClose would cancel it
@@ -20,6 +21,7 @@ local function wipeInputs()
   secret = ""
   repeated = ""
   mismatch = false
+  saveChecked = false
 end
 
 local function settle(result, value)
@@ -27,7 +29,7 @@ local function settle(result, value)
     return
   end
   local id = current.id
-  shared.reply(id, result, value)
+  shared.reply(id, result, value, result == "ok" and current.save and saveChecked)
   current = nil
   wipeInputs()
   noctalia.state.set("done", id)
@@ -71,6 +73,11 @@ function onRepeatChange(value)
     mismatch = false
     render()
   end
+end
+
+function onSaveChange(value)
+  saveChecked = value == "true"
+  render()
 end
 
 function onSubmit()
@@ -171,6 +178,17 @@ function render()
           color = "error",
         }))
       end
+    end
+    if request.save then
+      table.insert(body, ui.row({ key = "save-" .. request.id, gap = 12, align = "center" }, {
+        ui.label({
+          text = if request.save_label ~= "" then request.save_label else noctalia.tr("save"),
+          color = "on_surface_variant",
+          flexGrow = 1,
+          maxLines = 2,
+        }),
+        ui.toggle({ checked = saveChecked, onChange = "onSaveChange" }),
+      }))
     end
   end
 
