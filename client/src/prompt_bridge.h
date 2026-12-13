@@ -13,7 +13,8 @@
 //
 //   $XDG_RUNTIME_DIR/noctalia-secret-prompts/<id>/   0700, made here
 //     ack     written by the plugin as soon as the request is queued
-//     reply   "ok\n<value>", "notok" or "cancel"; new files from the plugin are 0600
+//     reply   "ok\n<value>", "ok save\n<value>" (save it in the keyring; only when offered),
+//             "notok" or "cancel"; new files from the plugin are 0600
 //
 // The directory is removed before returning.
 namespace secret_prompt {
@@ -32,6 +33,7 @@ namespace secret_prompt {
   struct BridgeAnswer {
     BridgeStatus status = BridgeStatus::Unreachable;
     std::string value; // wipe() after use
+    bool save = false; // the user asked to save the value in the keyring
   };
 
   // True when the shell answers on its IPC socket and the plugin service is loaded.
@@ -43,6 +45,7 @@ namespace secret_prompt {
 
   // Exposed for tests.
   [[nodiscard]] std::string requestJson(const PromptRequest& request, std::string_view id);
+  void parseReply(const PromptRequest& request, std::string_view reply, BridgeAnswer& answer);
   [[nodiscard]] std::string jsonEscape(std::string_view text);
 
 } // namespace secret_prompt

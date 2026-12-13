@@ -5,16 +5,20 @@
   stdenv,
   meson,
   ninja,
+  python3,
+  libsecret,
+  openssh,
 }:
 
 stdenv.mkDerivation {
   pname = "noctalia-secret-prompts";
-  version = "1.0.0";
+  version = "1.1.0";
 
   src = lib.fileset.toSource {
     root = ../client;
     fileset = lib.fileset.unions [
       ../client/meson.build
+      ../client/meson.options
       ../client/src
       ../client/tests
     ];
@@ -28,7 +32,16 @@ stdenv.mkDerivation {
     ninja
   ];
 
+  mesonFlags = [
+    (lib.mesonOption "secret_tool" (lib.getExe' libsecret "secret-tool"))
+    (lib.mesonOption "ssh_keygen" (lib.getExe' openssh "ssh-keygen"))
+  ];
+
   doCheck = true;
+  nativeCheckInputs = [
+    python3
+    openssh
+  ];
 
   meta = {
     description = "pinentry and SSH_ASKPASS clients drawn by the Noctalia shell through a plugin";

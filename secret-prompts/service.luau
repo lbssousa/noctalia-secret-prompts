@@ -10,8 +10,9 @@ local shared = require("./shared.luau")
 local KINDS = { pin = true, confirm = true, message = true }
 local STRING_FIELDS = {
   "title", "description", "prompt", "error", "ok", "cancel", "notok", "repeat_prompt", "repeat_error",
+  "save_label",
 }
-local BOOL_FIELDS = { "repeat", "one_button", "visible", "no_buttons" }
+local BOOL_FIELDS = { "repeat", "one_button", "visible", "no_buttons", "save" }
 local MAX_QUEUE = 16
 
 local queue = {}
@@ -73,6 +74,10 @@ local function sanitize(raw)
   if request.origin == "gpg" then
     request.visible = false
     request.no_buttons = false
+  end
+  -- Only a masked secret can be saved in the keyring.
+  if request.kind ~= "pin" or request.visible then
+    request.save = false
   end
   return request
 end

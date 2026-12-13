@@ -29,7 +29,7 @@ namespace {
     TEST_CHECK(json.starts_with("{\"id\":\"abc\",\"origin\":\"gpg\",\"kind\":\"pin\""));
     TEST_CHECK(json.contains("\"description\":\"Please enter\\nthe passphrase\""));
     TEST_CHECK(json.contains("\"repeat\":true"));
-    TEST_CHECK(json.ends_with("\"no_buttons\":false}"));
+    TEST_CHECK(json.ends_with("\"no_buttons\":false,\"save\":false,\"save_label\":\"\"}"));
 
     request.kind = PromptKind::Confirm;
     request.origin = PromptOrigin::Ssh;
@@ -37,10 +37,31 @@ namespace {
     TEST_CHECK(confirm.contains("\"origin\":\"ssh\",\"kind\":\"confirm\""));
   }
 
+  void testReply() {
+    const auto parse = [](std::string_view reply, bool offered) {
+      PromptRequest request;
+      request.offerSave = offered;
+      secret_prompt::BridgeAnswer answer;
+      secret_prompt::parseReply(request, reply, answer);
+      return answer;
+    };
+    using secret_prompt::BridgeStatus;
+    const auto plain = parse("ok\na\nb", true);
+    TEST_CHECK(plain.status == BridgeStatus::Ok && plain.value == "a\nb" && !plain.save);
+    const auto saved = parse("ok save\nsecret", true);
+    TEST_CHECK(saved.status == BridgeStatus::Ok && saved.value == "secret" && saved.save);
+    TEST_CHECK(parse("ok save\nsecret", false).status == BridgeStatus::Cancelled);
+    TEST_CHECK(parse("ok", false).status == BridgeStatus::Ok && parse("ok\n", false).value.empty());
+    TEST_CHECK(parse("notok", true).status == BridgeStatus::NotOk);
+    TEST_CHECK(parse("cancel", true).status == BridgeStatus::Cancelled);
+    TEST_CHECK(parse("", true).status == BridgeStatus::Cancelled);
+  }
+
 } // namespace
 
 int main() {
   testEscape();
   testRequest();
+  testReply();
   return 0;
 }

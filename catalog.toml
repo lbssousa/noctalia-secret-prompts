@@ -5,7 +5,7 @@
 [[plugin]]
 id = "lbssousa/secret-prompts"
 name = "Secret Prompts"
-version = "1.0.0"
+version = "1.1.0"
 author = "lbssousa"
 license = "MIT"
 icon = "key"
