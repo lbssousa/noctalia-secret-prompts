@@ -18,6 +18,7 @@ core = static_library('secret_prompts_core',
     'src/keyring.cpp',
     'src/process.cpp',
     'src/prompt_bridge.cpp',
+    'src/sk_helper.cpp',
     'src/ssh_key.cpp',
   ),
   include_directories: include_directories('src'),
@@ -38,7 +39,7 @@ askpass = executable('noctalia-askpass',
 )
 
 test_inc = include_directories('src', 'tests')
-foreach name : ['assuan_session', 'askpass_plan', 'prompt_bridge', 'ssh_key']
+foreach name : ['assuan_session', 'askpass_plan', 'prompt_bridge', 'sk_helper', 'ssh_key']
   test(name, executable(name + '_test',
     sources: files('tests/' + name + '_test.cpp'),
     include_directories: test_inc,

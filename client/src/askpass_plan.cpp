@@ -22,6 +22,28 @@ namespace secret_prompt {
     return lower.starts_with("username") || lower.contains("user name") || lower.contains("(yes/no");
   }
 
+  std::string touchNoticeAfterPin(std::string_view prompt) {
+    constexpr std::string_view kPrefix = "Enter PIN and confirm user presence for ";
+    constexpr std::string_view kKey = " key ";
+    if (!prompt.starts_with(kPrefix)) {
+      return {};
+    }
+    std::string_view rest = prompt.substr(kPrefix.size());
+    const auto key = rest.find(kKey);
+    if (key == std::string_view::npos || key == 0) {
+      return {};
+    }
+    const std::string_view type = rest.substr(0, key);
+    std::string_view fingerprint = rest.substr(key + kKey.size());
+    while (!fingerprint.empty() && (fingerprint.back() == ' ' || fingerprint.back() == '\n' || fingerprint.back() == ':')) {
+      fingerprint.remove_suffix(1);
+    }
+    if (fingerprint.empty() || type.find(' ') != std::string_view::npos || fingerprint.find(' ') != std::string_view::npos) {
+      return {};
+    }
+    return "Confirm user presence for key " + std::string(type) + " " + std::string(fingerprint);
+  }
+
   AskpassPlan planAskpass(std::string_view prompt, const char* promptEnv) {
     AskpassPlan plan;
     const std::string_view mode = promptEnv != nullptr ? promptEnv : "";

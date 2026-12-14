@@ -44,11 +44,31 @@ namespace {
     TEST_CHECK(info.commands[1] == "SETDESC Confirm user presence for key ED25519-SK SHA256:x");
   }
 
+  void testTouchNotice() {
+    using secret_prompt::touchNoticeAfterPin;
+    // ssh-agent's prompt, as it is passed to SSH_ASKPASS.
+    TEST_CHECK(
+        touchNoticeAfterPin("Enter PIN and confirm user presence for ED25519-SK key SHA256:gdqy3E3+/dz97ta: ")
+        == "Confirm user presence for key ED25519-SK SHA256:gdqy3E3+/dz97ta"
+    );
+    TEST_CHECK(
+        touchNoticeAfterPin("Enter PIN and confirm user presence for ECDSA-SK key SHA256:abc:\n")
+        == "Confirm user presence for key ECDSA-SK SHA256:abc"
+    );
+    // The ssh client shows its own notice after the PIN; other prompts have no touch.
+    TEST_CHECK(touchNoticeAfterPin("Enter PIN for ED25519-SK key SHA256:abc: ").empty());
+    TEST_CHECK(touchNoticeAfterPin("Enter PIN for authenticator: ").empty());
+    TEST_CHECK(touchNoticeAfterPin("Enter passphrase for key '/home/u/.ssh/id_ed25519': ").empty());
+    TEST_CHECK(touchNoticeAfterPin("Enter PIN and confirm user presence for ED25519-SK key : ").empty());
+    TEST_CHECK(touchNoticeAfterPin("Enter PIN and confirm user presence for  key SHA256:abc: ").empty());
+  }
+
 } // namespace
 
 int main() {
   testSecret();
   testVisible();
   testConfirmAndInfo();
+  testTouchNotice();
   return 0;
 }

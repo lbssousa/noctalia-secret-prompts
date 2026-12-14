@@ -318,7 +318,7 @@ namespace secret_prompt {
 
   bool pluginReachable() { return sendIpc(std::format("plugin {} all ping", kPluginService)); }
 
-  BridgeAnswer askPlugin(const PromptRequest& request, int watchFd) {
+  BridgeAnswer askPlugin(const PromptRequest& request, int watchFd, short watchEvents) {
     BridgeAnswer answer;
     installSignalHandlers();
 
@@ -385,7 +385,7 @@ namespace secret_prompt {
       pollfd fds[3] = {
           {.fd = inotifyFd, .events = POLLIN, .revents = 0},
           {.fd = g_signalPipe[0], .events = POLLIN, .revents = 0},
-          {.fd = watchFd, .events = 0, .revents = 0}, // POLLHUP/POLLERR are always reported
+          {.fd = watchFd, .events = watchEvents, .revents = 0}, // POLLHUP/POLLERR are always reported
       };
       const auto until = std::min({deadline, nextAlive, acked ? Clock::time_point::max() : start + kAckTimeout});
       const auto waitMs = std::chrono::duration_cast<std::chrono::milliseconds>(until - now).count();
@@ -400,7 +400,7 @@ namespace secret_prompt {
         answer.status = BridgeStatus::Aborted;
         break;
       }
-      if (watchFd >= 0 && (fds[2].revents & (POLLHUP | POLLERR | POLLNVAL)) != 0) {
+      if (watchFd >= 0 && (fds[2].revents & (POLLHUP | POLLERR | POLLNVAL | watchEvents)) != 0) {
         cancelRemote();
         answer.status = BridgeStatus::Aborted;
         break;

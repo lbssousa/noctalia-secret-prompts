@@ -40,8 +40,10 @@ namespace secret_prompt {
   [[nodiscard]] bool pluginReachable();
 
   // Blocks until the prompt is settled. `watchFd` (pinentry: stdin from the gpg-agent) hanging
-  // up aborts the prompt; pass -1 for none. SIGTERM, SIGINT and SIGHUP abort it too.
-  [[nodiscard]] BridgeAnswer askPlugin(const PromptRequest& request, int watchFd);
+  // up aborts the prompt; pass -1 for none. `watchEvents` adds poll events that abort it as well
+  // (POLLIN for a pidfd, which turns readable when its process exits). SIGTERM, SIGINT and SIGHUP
+  // abort it too.
+  [[nodiscard]] BridgeAnswer askPlugin(const PromptRequest& request, int watchFd, short watchEvents = 0);
 
   // Exposed for tests.
   [[nodiscard]] std::string requestJson(const PromptRequest& request, std::string_view id);

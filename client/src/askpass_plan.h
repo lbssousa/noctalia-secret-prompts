@@ -23,4 +23,10 @@ namespace secret_prompt {
   // Prompts that ask for a name or a yes/no answer rather than a secret.
   [[nodiscard]] bool askpassWantsVisibleInput(std::string_view prompt);
 
+  // ssh-agent asks for a security key's PIN as "Enter PIN and confirm user presence for <type> key
+  // <fingerprint>: " and shows nothing while the key then waits for the touch. The notice to show
+  // meanwhile, in ssh's own words ("Confirm user presence for key <type> <fingerprint>"), or an
+  // empty string for any other prompt.
+  [[nodiscard]] std::string touchNoticeAfterPin(std::string_view prompt);
+
 } // namespace secret_prompt
