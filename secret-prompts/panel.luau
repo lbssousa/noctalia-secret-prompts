@@ -42,6 +42,23 @@ local function title(request)
   return noctalia.tr(if request.origin == "ssh" then "ssh-title" else "gpg-title")
 end
 
+-- ssh's security key prompts in the user's language (shared.securityKeyPrompt); any other
+-- description as it came.
+local function description(request)
+  if request.origin ~= "ssh" then
+    return request.description
+  end
+  local key, subst, rest = shared.securityKeyPrompt(request.description)
+  if key == nil then
+    return request.description
+  end
+  local text = noctalia.tr(key, subst)
+  if rest ~= nil and rest ~= "" then
+    text ..= "\n" .. rest
+  end
+  return text
+end
+
 local function okLabel(request)
   if request.ok ~= "" then
     return request.ok
@@ -50,6 +67,13 @@ local function okLabel(request)
 end
 
 local function placeholder(request)
+  -- A security key asks for its PIN, not a passphrase.
+  if request.origin == "ssh" then
+    local key = shared.securityKeyPrompt(request.description)
+    if key == "sk-pin" or key == "sk-pin-touch" then
+      return noctalia.tr("pin-placeholder")
+    end
+  end
   if request.prompt ~= "" then
     return (string.gsub(request.prompt, "%s*:%s*$", ""))
   end
@@ -144,8 +168,9 @@ function render()
       ui.label({ text = title(request), fontSize = 18, fontWeight = "bold", color = "primary", flexGrow = 1 }),
     }),
   }
-  if request.description ~= "" then
-    table.insert(body, ui.label({ text = request.description, color = "on_surface", maxLines = 10 }))
+  local text = description(request)
+  if text ~= "" then
+    table.insert(body, ui.label({ text = text, color = "on_surface", maxLines = 10 }))
   end
   if request.error ~= "" then
     table.insert(body, ui.label({ text = request.error, color = "error", maxLines = 3 }))
